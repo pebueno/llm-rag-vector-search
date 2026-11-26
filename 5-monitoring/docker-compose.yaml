@@ -1,0 +1,16 @@
+# Monitoring stack (lessons 05, 12, 13). Credentials are local-only course defaults.
+services:
+  postgres:
+    image: postgres:17
+    container_name: llmzc-monitoring-pg
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-course_assistant}
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
