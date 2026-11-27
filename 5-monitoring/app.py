@@ -5,6 +5,7 @@
 import streamlit as st
 
 from assistant import create_assistant
+from db import save_conversation
 
 
 @st.cache_resource
@@ -30,4 +31,8 @@ if st.button("Ask") and user_input:
         f"{record.response_time:.2f}s · {record.prompt_tokens} prompt + "
         f"{record.completion_tokens} completion tokens "
         f"({record.reasoning_tokens} reasoning) · ${record.cost:.5f}"
+    )
+
+    st.session_state.conversation_id = save_conversation(
+        record, user_input, assistant.course
     )
