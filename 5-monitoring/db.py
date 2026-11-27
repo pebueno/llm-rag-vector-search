@@ -8,6 +8,7 @@ function shares the same connection settings.
 """
 import os
 import sys
+from dataclasses import dataclass
 from datetime import datetime
 
 import psycopg
@@ -16,6 +17,14 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DB_TIMEZONE = datetime.now().astimezone().tzinfo
+
+
+@dataclass
+class Stats:
+    total: int
+    avg_response_time: float
+    total_cost: float
+    avg_tokens: float
 
 
 def get_db_connection():
@@ -81,6 +90,41 @@ def save_conversation(record, question, course, timestamp=None):
             ),
         ).fetchone()
     return row[0]
+
+
+def get_conversations(limit=10):
+    """Latest conversations as dicts (id, question, answer and metrics), newest first."""
+    with get_db_connection() as conn:
+        cur = conn.execute(
+            """
+            SELECT id, question, answer, course, model,
+                   prompt_tokens, completion_tokens, reasoning_tokens, total_tokens,
+                   response_time, cost, timestamp
+            FROM conversations
+            ORDER BY timestamp DESC
+            LIMIT %s
+            """,
+            (limit,),
+        )
+        columns = [c.name for c in cur.description]
+        return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
+def get_stats():
+    with get_db_connection() as conn:
+        row = conn.execute("""
+            SELECT COUNT(*),
+                   COALESCE(AVG(response_time), 0),
+                   COALESCE(SUM(cost), 0),
+                   COALESCE(AVG(total_tokens), 0)
+            FROM conversations
+        """).fetchone()
+    return Stats(
+        total=row[0],
+        avg_response_time=row[1],
+        total_cost=row[2],
+        avg_tokens=float(row[3]),
+    )
 
 
 if __name__ == "__main__":
