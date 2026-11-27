@@ -1,0 +1,88 @@
+"""PostgreSQL storage for conversations (lessons 05-06).
+
+The course splits this into db_init/db_save/db_query; one module here, since every
+function shares the same connection settings.
+
+    uv run python db.py          # create tables (keeps existing data)
+    uv run python db.py --drop   # recreate them empty
+"""
+import os
+import sys
+from datetime import datetime
+
+import psycopg
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DB_TIMEZONE = datetime.now().astimezone().tzinfo
+
+
+def get_db_connection():
+    return psycopg.connect(
+        host=os.getenv("POSTGRES_HOST", "localhost"),
+        port=os.getenv("POSTGRES_PORT", "5432"),
+        dbname=os.getenv("POSTGRES_DB", "course_assistant"),
+        user=os.getenv("POSTGRES_USER", "user"),
+        password=os.getenv("POSTGRES_PASSWORD", "password"),
+    )
+
+
+def init_db(drop=False):
+    with get_db_connection() as conn:
+        if drop:
+            conn.execute("DROP TABLE IF EXISTS conversations CASCADE")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS conversations (
+                id SERIAL PRIMARY KEY,
+                question TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                course TEXT NOT NULL,
+                model TEXT NOT NULL,
+                instructions TEXT NOT NULL,
+                prompt TEXT NOT NULL,
+                prompt_tokens INTEGER NOT NULL,
+                completion_tokens INTEGER NOT NULL,
+                reasoning_tokens INTEGER NOT NULL,
+                total_tokens INTEGER NOT NULL,
+                response_time FLOAT NOT NULL,
+                cost FLOAT NOT NULL,
+                timestamp TIMESTAMP WITH TIME ZONE NOT NULL
+            )
+        """)
+
+
+def save_conversation(record, question, course, timestamp=None):
+    timestamp = timestamp or datetime.now(DB_TIMEZONE)
+    with get_db_connection() as conn:
+        row = conn.execute(
+            """
+            INSERT INTO conversations (
+                question, answer, course, model, instructions, prompt,
+                prompt_tokens, completion_tokens, reasoning_tokens, total_tokens,
+                response_time, cost, timestamp
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+            """,
+            (
+                question,
+                record.answer,
+                course,
+                record.model,
+                record.instructions,
+                record.prompt,
+                record.prompt_tokens,
+                record.completion_tokens,
+                record.reasoning_tokens,
+                record.total_tokens,
+                record.response_time,
+                record.cost,
+                timestamp,
+            ),
+        ).fetchone()
+    return row[0]
+
+
+if __name__ == "__main__":
+    init_db(drop="--drop" in sys.argv)
+    print("Database initialized")
