@@ -59,6 +59,35 @@ def init_db(drop=False):
                 timestamp TIMESTAMP WITH TIME ZONE NOT NULL
             )
         """)
+        if drop:
+            conn.execute("DROP TABLE IF EXISTS feedback")
+        # source is "user" (thumbs, score +1/-1) or "judge" (relevance + explanation).
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS feedback (
+                id SERIAL PRIMARY KEY,
+                conversation_id INTEGER REFERENCES conversations(id),
+                source TEXT NOT NULL,
+                relevance TEXT,
+                explanation TEXT,
+                score INTEGER,
+                timestamp TIMESTAMP WITH TIME ZONE NOT NULL
+            )
+        """)
+
+
+def save_feedback(
+    conversation_id, source, relevance=None, explanation=None, score=None, timestamp=None
+):
+    timestamp = timestamp or datetime.now(DB_TIMEZONE)
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO feedback (
+                conversation_id, source, relevance, explanation, score, timestamp
+            ) VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (conversation_id, source, relevance, explanation, score, timestamp),
+        )
 
 
 def save_conversation(record, question, course, timestamp=None):
