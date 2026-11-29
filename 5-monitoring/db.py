@@ -156,6 +156,20 @@ def get_stats():
     )
 
 
+def get_feedback_stats():
+    """Judge relevance counts and user thumbs up/down (lesson 10)."""
+    with get_db_connection() as conn:
+        relevance = dict(conn.execute("""
+            SELECT relevance, COUNT(*) FROM feedback
+            WHERE source = 'judge' GROUP BY relevance
+        """).fetchall())
+        thumbs_up, thumbs_down = conn.execute("""
+            SELECT COUNT(*) FILTER (WHERE score > 0), COUNT(*) FILTER (WHERE score < 0)
+            FROM feedback WHERE source = 'user'
+        """).fetchone()
+    return {"relevance": relevance, "thumbs_up": thumbs_up, "thumbs_down": thumbs_down}
+
+
 if __name__ == "__main__":
     init_db(drop="--drop" in sys.argv)
     print("Database initialized")
