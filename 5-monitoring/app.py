@@ -1,11 +1,11 @@
-"""Streamlit chat over the monitored assistant (lesson 03).
+"""Streamlit chat over the monitored assistant (lessons 03, 08).
 
     uv run streamlit run app.py
 """
 import streamlit as st
 
 from assistant import create_assistant
-from db import save_conversation
+from db import save_conversation, save_feedback
 
 
 @st.cache_resource
@@ -33,6 +33,21 @@ if st.button("Ask") and user_input:
         f"({record.reasoning_tokens} reasoning) · ${record.cost:.5f}"
     )
 
-    st.session_state.conversation_id = save_conversation(
-        record, user_input, assistant.course
-    )
+    conversation_id = save_conversation(record, user_input, assistant.course)
+    st.session_state.conversation_id = conversation_id
+
+
+conversation_id = st.session_state.get("conversation_id")
+
+if conversation_id is not None:
+    col1, col2 = st.columns(2)
+
+    with col1:
+        if st.button("👍", key=f"feedback_up_{conversation_id}"):
+            save_feedback(conversation_id, "user", score=1)
+            st.success("Thanks!")
+
+    with col2:
+        if st.button("👎", key=f"feedback_down_{conversation_id}"):
+            save_feedback(conversation_id, "user", score=-1)
+            st.success("Thanks for the feedback!")
