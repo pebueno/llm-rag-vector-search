@@ -5,7 +5,7 @@
 import pandas as pd
 import streamlit as st
 
-from db import get_conversations, get_stats
+from db import get_conversations, get_feedback_stats, get_stats
 
 st.title("Course Assistant Dashboard")
 
@@ -31,6 +31,16 @@ st.line_chart(df, x="timestamp", y="response_time")
 
 st.subheader("Completion vs reasoning tokens")
 st.line_chart(df, x="timestamp", y=["completion_tokens", "reasoning_tokens"])
+
+feedback = get_feedback_stats()
+
+st.subheader("Judge relevance")
+st.bar_chart(pd.Series(feedback["relevance"], name="count"))
+
+st.subheader("User feedback")
+col1, col2 = st.columns(2)
+col1.metric("👍", feedback["thumbs_up"])
+col2.metric("👎", feedback["thumbs_down"])
 
 st.subheader("Recent conversations")
 for row in df.head(20).itertuples():
