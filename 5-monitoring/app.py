@@ -1,4 +1,4 @@
-"""Streamlit chat over the monitored assistant (lessons 03, 08).
+"""Streamlit chat over the monitored assistant (lessons 03, 08, 09).
 
     uv run streamlit run app.py
 """
@@ -6,6 +6,7 @@ import streamlit as st
 
 from assistant import create_assistant
 from db import save_conversation, save_feedback
+from judge import evaluate_relevance
 
 
 @st.cache_resource
@@ -35,6 +36,13 @@ if st.button("Ask") and user_input:
 
     conversation_id = save_conversation(record, user_input, assistant.course)
     st.session_state.conversation_id = conversation_id
+
+    # The judge runs after the answer is shown, so it adds no visible latency
+    # to the answer itself; its own tokens are not billed into the record above.
+    with st.spinner("Judging relevance..."):
+        relevance, explanation = evaluate_relevance(user_input, answer)
+    save_feedback(conversation_id, "judge", relevance=relevance, explanation=explanation)
+    st.caption(f"Judge: {relevance}: {explanation}")
 
 
 conversation_id = st.session_state.get("conversation_id")
