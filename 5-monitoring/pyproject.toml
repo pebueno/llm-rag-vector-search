@@ -8,8 +8,11 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "gitsource>=0.0.5",
     "minsearch>=0.2.0",
     "openai>=3.58.0",
+    "opentelemetry-api>=1.46.2",
+    "opentelemetry-sdk>=1.46.2",
     "pandas>=3.1.1",
     "psycopg[binary]>=3.3.4",
     "pydantic>=2.14.4",
