@@ -12,9 +12,11 @@ from datetime import datetime
 from rag_helper import RAGBase
 
 # USD per 1M tokens (input, output), from groq.com/pricing.
+# Groq raised gpt-oss prices on 2026-12-01 (120b was 0.15 / 0.60, 20b was
+# 0.075 / 0.30); rows stored before that keep the cost computed at the old price.
 PRICES = {
-    "openai/gpt-oss-120b": (0.15, 0.60),
-    "openai/gpt-oss-20b": (0.075, 0.30),
+    "openai/gpt-oss-120b": (0.33, 0.71),
+    "openai/gpt-oss-20b": (0.17, 0.36),
 }
 
 
